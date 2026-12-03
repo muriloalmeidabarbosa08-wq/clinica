@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clínica - Sistema ADM</title>
+<style>
+*{box-sizing:border-box;font-family:'Segoe UI',Arial,sans-serif}
+body{margin:0;background:#eef2f3;color:#2d3436}
+button{cursor:pointer}
+#login{position:fixed;inset:0;background:#6a8eae;display:flex;align-items:center;justify-content:center;padding:20px;z-index:100}
+.login-box{background:#fff;width:100%;max-width:380px;padding:30px;border-radius:18px;text-align:center}
+.login-box input{width:100%;padding:13px;border:1.5px solid #dfe6e9;border-radius:10px;margin:10px 0;font-size:15px}
+.erro{color:#d63031;font-size:13px;display:none;margin-top:8px}
+header{background:#6a8eae;color:#fff;padding:14px 18px;display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:10}
+.menu-btn{font-size:26px;background:none;border:none;color:#fff}
+header h2{margin:0;font-size:18px;flex:1}
+.sair{background:#fff;color:#6a8eae;border:none;padding:7px 14px;border-radius:20px;font-weight:700}
+#sidebar{position:fixed;left:-290px;top:0;width:290px;height:100%;background:#fff;box-shadow:5px 0 20px rgba(0,0,0,.15);transition:.3s;z-index:30;padding:20px}
+#sidebar.aberta{left:0}
+#sidebar a{display:block;padding:14px 12px;border-radius:10px;text-decoration:none;color:#2d3436;font-weight:600;margin-bottom:6px}
+#sidebar a:hover,#sidebar a.ativo{background:#eef2f3;color:#6a8eae}
+#overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;z-index:20}
+#overlay.mostrar{display:block}
+.fechar{position:absolute;right:15px;top:15px;background:none;border:none;font-size:20px}
+main{max-width:900px;margin:auto;padding:20px}
+.card{background:#fff;border-radius:16px;padding:24px;box-shadow:0 5px 15px rgba(0,0,0,.06);margin-bottom:18px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.full{grid-column:1/-1}
+label{font-size:13px;font-weight:600;display:block;margin-bottom:5px}
+input,select,textarea{width:100%;padding:11px;border:1.5px solid #dfe6e9;border-radius:10px;font-size:14px}
+textarea{min-height:65px;resize:vertical}
+.btn{padding:14px 18px;border:none;border-radius:12px;font-weight:700;width:100%;font-size:15px}
+.btn-azul{background:#6a8eae;color:#fff}
+.btn-verde{background:#00b894;color:#fff}
+.secao{display:none}.secao.ativa{display:block}
+.voltar{background:none;border:none;color:#6a8eae;font-weight:700;font-size:15px;padding:0 0 14px 0}
+.paciente{border:1.5px solid #eef2f3;border-radius:12px;padding:14px;margin-bottom:12px}
+.paciente b{color:#6a8eae}
+.tag{display:inline-block;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:700;background:#dfe6e9}
+.numero-ficha{display:inline-block;background:#6a8eae;color:#fff;padding:5px 14px;border-radius:20px;font-weight:700;font-size:13px;margin-bottom:8px}
+@media(max-width:600px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<div id="login">
+  <div class="login-box">
+    <div style="font-size:46px">🧠</div>
+    <h1 style="color:#6a8eae;margin:10px 0 5px">Sistema ADM</h1>
+    <p style="color:#636e72;font-size:14px;margin:0">Clínica Neurodesenvolvimento<br>e Inclusivamente</p>
+    <input type="email" id="emailLogin" placeholder="Seu e-mail">
+    <input type="password" id="senha" placeholder="Sua senha">
+    <button onclick="mostrarSenha()" style="font-size:12px;color:#6a8eae;background:none;border:none">👁️ Mostrar senha</button><br>
+    <button onclick="entrar()" id="btnEntrar" style="width:100%;padding:13px;background:#6a8eae;color:#fff;border:none;border-radius:10px;font-weight:700;font-size:15px;margin-top:8px">Entrar</button>
+    <div class="erro" id="erro">E-mail ou senha incorretos.</div>
+    <p id="statusBanco" style="font-size:12px;color:#636e72">Conectando ao banco...</p>
+  </div>
+</div>
+
+<div id="overlay" onclick="fecharMenu()"></div>
+
+<div id="sidebar">
+  <button class="fechar" onclick="fecharMenu()">✕</button>
+  <h3 style="color:#6a8eae">☰ Menu</h3>
+  <a href="#" onclick="mostrar('inicio')" id="link-inicio" class="ativo">🏠 Painel Inicial</a>
+  <a href="#" onclick="mostrar('fichas')" id="link-fichas">📂 Fichas Cadastradas</a>
+  <a href="#" onclick="mostrar('nova')" id="link-nova">📝 Nova Ficha</a>
+  <a href="#" onclick="mostrar('agendamentos')" id="link-agendamentos">📅 Agendamentos</a>
+  <a href="#" onclick="mostrar('ajuda')" id="link-ajuda">❓ Ajuda / Regras</a>
+  <hr>
+  <p style="font-size:12px;color:#636e72">Logado como: <b id="emailLogado">Funcionário</b><br>🔒 Sistema ADM - não compartilhe</p>
+</div>
+
+<header>
+  <button class="menu-btn" onclick="abrirMenu()">☰</button>
+  <h2>🧠 Painel da Clínica</h2>
+  <button class="sair" onclick="sair()">Sair</button>
+</header>
+
+<main>
+  <div id="inicio" class="secao ativa">
+    <div class="card">
+      <h2>Olá, bem-vindo(a) 👋</h2>
+      <p style="color:#636e72">O que você quer fazer hoje?</p>
+      <div class="grid">
+        <div class="card" style="margin:0;text-align:center;cursor:pointer" onclick="mostrar('fichas')">
+          <div style="font-size:32px">📂</div><b>Fichas</b><br><span id="total1">0 pacientes</span>
+        </div>
+        <div class="card" style="margin:0;text-align:center;cursor:pointer" onclick="mostrar('nova')">
+          <div style="font-size:32px">📝</div><b>Nova Ficha</b><br><span>Cadastrar paciente</span>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>📋 Últimos cadastrados</h3>
+      <div id="ultimos"></div>
+    </div>
+  </div>
+
+  <div id="fichas" class="secao">
+    <button class="voltar" onclick="voltar()">⬅ Voltar</button>
+    <div class="card">
+      <h2>📂 Fichas Cadastradas</h2>
+      <p style="color:#636e72;font-size:14px">Todas as fichas organizadas aqui. Use a busca pra achar rápido.</p>
+      <input id="busca" placeholder="🔍 Pesquisar por nome, CPF ou telefone..." oninput="listar()" style="margin-bottom:6px">
+      <select id="filtro" onchange="listar()" style="margin-bottom:14px">
+        <option value="todos">Mostrar: Todos</option>
+        <option value="recente">Mais recentes</option>
+        <option value="az">Ordem A-Z</option>
+      </select>
+      <p><b>Total:</b> <span id="total">0</span> fichas</p>
+      <div id="lista"></div>
+    </div>
+  </div>
+
+  <div id="nova" class="secao">
+    <button class="voltar" onclick="voltar()">⬅ Voltar</button>
+    <div class="card">
+      <h2>📝 Nova Ficha do Paciente</h2>
+      <form id="form">
+        <div class="grid">
+          <div class="full"><label>Nome Completo *</label><input id="nome" required placeholder="Nome do paciente"></div>
+          <div><label>CPF</label><input id="cpf" placeholder="000.000.000-00"></div>
+          <div><label>Data de Nascimento</label><input id="nasc" type="date"></div>
+          <div><label>Telefone / WhatsApp *</label><input id="tel" required placeholder="(21) 99999-9999"></div>
+          <div><label>E-mail</label><input id="email" placeholder="email@email.com"></div>
+          <div class="full"><label>Endereço</label><input id="end" placeholder="Rua, nº, bairro, cidade"></div>
+          <div><label>Contato de Emergência</label><input id="emerg" placeholder="Nome - Telefone"></div>
+          <div><label>Como conheceu?</label><select id="como"><option>Indicação</option><option>Instagram</option><option>Google</option><option>Plano de saúde</option><option>Outro</option></select></div>
+          <div class="full"><label>Motivo da Consulta *</label><textarea id="motivo" required placeholder="O que trouxe o paciente..."></textarea></div>
+          <div class="full"><label>Medicação / Diagnóstico</label><textarea id="med" placeholder="Medicação, diagnóstico..."></textarea></div>
+          <div class="full"><label>Observações</label><textarea id="obs" placeholder="Histórico, etc."></textarea></div>
+        </div><br>
+        <button type="submit" class="btn btn-azul">Salvar Ficha ✅</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="agendamentos" class="secao">
+    <button class="voltar" onclick="voltar()">⬅ Voltar</button>
+    <div class="card">
+      <h2>📅 Agendamentos</h2>
+      <p style="color:#636e72;font-size:14px">Anote aqui os próximos atendimentos.</p>
+      <div class="grid">
+        <div><label>Paciente</label><input id="ag-paciente" placeholder="Nome"></div>
+        <div><label>Data</label><input id="ag-data" type="date"></div>
+        <div><label>Horário</label><input id="ag-hora" type="time"></div>
+        <div><label>Status</label><select id="ag-status"><option>Confirmado</option><option>Pendente</option><option>Cancelado</option></select></div>
+      </div><br>
+      <button class="btn btn-verde" onclick="salvarAgendamento()">Salvar Agendamento</button>
+      <div id="listaAg" style="margin-top:16px"></div>
+    </div>
+  </div>
+
+  <div id="ajuda" class="secao">
+    <button class="voltar" onclick="voltar()">⬅ Voltar</button>
+    <div class="card">
+      <h2>❓ Regras</h2>
+      <ul>
+        <li>Nunca compartilhe seu e-mail e senha</li>
+        <li>Sempre clique em <b>Sair</b> ao terminar</li>
+        <li>Não tire print das fichas</li>
+        <li>Fichas ficam em <b>☰ > Fichas Cadastradas</b></li>
+      </ul>
+    </div>
+  </div>
+</main>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyBn2nk4BnbvtuXn9CGrWDMRvyp6jDZVD9Q",
+  authDomain: "clinica-adm.firebaseapp.com",
+  projectId: "clinica-adm",
+  storageBucket: "clinica-adm.firebasestorage.app",
+  messagingSenderId: "589798443007",
+  appId: "1:589798443007:web:76ddaad2eecc601f9d89ca",
+  measurementId: "G-YBBHNHTVP2"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+const auth = firebase.auth();
+
+let pacientes = [];
+let agendamentos = [];
+
+async function carregarTudo(){
+  try{
+    const snap = await db.collection("pacientes").orderBy("criadoEm","asc").get();
+    pacientes = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    const snap2 = await db.collection("agendamentos").orderBy("criadoEm","asc").get();
+    agendamentos = snap2.docs.map(d => ({ id: d.id, ...d.data() }));
+    document.getElementById('statusBanco').innerText = "✅ Conectado ao banco - " + pacientes.length + " fichas";
+    listar(); listarAg();
+  }catch(e){
+    document.getElementById('statusBanco').innerText = "⚠️ Erro: " + e.message;
+  }
+}
+
+auth.onAuthStateChanged(user => {
+  if(user){
+    document.getElementById('login').style.display='none';
+    document.getElementById('emailLogado').innerText = user.email;
+    carregarTudo();
+  } else {
+    document.getElementById('login').style.display='flex';
+  }
+});
+
+async function entrar(){
+  const email = document.getElementById('emailLogin').value.trim();
+  const senha = document.getElementById('senha').value;
+  if(!email || !senha){ document.getElementById('erro').style.display='block'; return; }
+  document.getElementById('btnEntrar').innerText = 'Entrando...';
+  try{
+    await auth.signInWithEmailAndPassword(email, senha);
+    document.getElementById('erro').style.display='none';
+  }catch(e){
+    document.getElementById('erro').style.display='block';
+    document.getElementById('erro').innerText = 'E-mail ou senha incorretos. Tenta de novo.';
+  }
+  document.getElementById('btnEntrar').innerText = 'Entrar';
+}
+document.getElementById('senha').addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); entrar(); } });
+function mostrarSenha(){ const c=document.getElementById('senha'); c.type=c.type==='password'?'text':'password'; }
+async function sair(){ await auth.signOut(); location.reload(); }
+function abrirMenu(){ document.getElementById('sidebar').classList.add('aberta'); document.getElementById('overlay').classList.add('mostrar'); }
+function fecharMenu(){ document.getElementById('sidebar').classList.remove('aberta'); document.getElementById('overlay').classList.remove('mostrar'); }
+function mostrar(id){
+  document.querySelectorAll('.secao').forEach(el=>el.classList.remove('ativa'));
+  document.getElementById(id).classList.add('ativa');
+  document.querySelectorAll('#sidebar a').forEach(a=>a.classList.remove('ativo'));
+  document.getElementById('link-'+id)?.classList.add('ativo');
+  fecharMenu(); window.scrollTo(0,0);
+}
+function voltar(){ mostrar('inicio'); }
+
+document.getElementById('form').addEventListener('submit', async e=>{
+  e.preventDefault();
+  const p={nome:nome.value,cpf:cpf.value,nasc:nasc.value,tel:tel.value,email:email.value,end:end.value,emerg:emerg.value,como:como.value,motivo:motivo.value,med:med.value,obs:obs.value,data:new Date().toLocaleDateString('pt-BR'), criadoEm: Date.now()};
+  await db.collection("pacientes").add(p);
+  await carregarTudo();
+  alert('✅ Ficha salva no banco!'); e.target.reset(); listar(); mostrar('fichas');
+});
+
+function listar(){
+  const busca=(document.getElementById('busca').value||'').toLowerCase();
+  const filtro=document.getElementById('filtro').value;
+  let lista = pacientes.filter(p=>(p.nome+' '+p.cpf+' '+p.tel).toLowerCase().includes(busca));
+  if(filtro==='az') lista.sort((a,b)=>a.nome.localeCompare(b.nome));
+  if(filtro==='recente') lista = [...lista].reverse();
+  document.getElementById('total').innerText=lista.length;
+  document.getElementById('total1').innerText= pacientes.length + ' pacientes';
+  const div=document.getElementById('lista');
+  const ult=document.getElementById('ultimos');
+  if(lista.length===0){ div.innerHTML='<p>Nenhuma ficha ainda. Clique em Nova Ficha.</p>'; }
+  else {
+    div.innerHTML=lista.map(p=>`
+      <div class="paciente">
+        <div class="numero-ficha">FICHA Nº ${pacientes.indexOf(p)+1}</div><br>
+        <b>${p.nome}</b> <span class="tag">${p.data}</span><br>
+        <small>📞 ${p.tel} | 📄 ${p.cpf||'sem CPF'}<br>🩺 ${p.motivo}</small><br>
+        <button onclick="verFicha('${p.id}')" style="padding:8px 12px;border:none;border-radius:8px;background:#dfe6e9;font-weight:600;margin-top:6px">Ver completa</button>
+        <button onclick="excluir('${p.id}')" style="padding:8px 12px;border:none;border-radius:8px;background:#ff7675;color:#fff;font-weight:600;margin-top:6px">Excluir</button>
+      </div>`).join('');
+  }
+  const ultimos3 = [...pacientes].slice(-3).reverse();
+  ult.innerHTML = ultimos3.length===0 ? '<p>Nenhum ainda.</p>' : ultimos3.map(p=>`<p>• <b>FICHA Nº ${pacientes.indexOf(p)+1}</b> - ${p.nome} - ${p.tel} <small>(${p.data})</small></p>`).join('');
+}
+function verFicha(id){
+  const p = pacientes.find(x=>x.id===id);
+  alert(`FICHA Nº ${pacientes.indexOf(p)+1}\n\nCPF: ${p.cpf}\nNasc: ${p.nasc}\nEmail: ${p.email}\nEnd: ${p.end}\nEmerg: ${p.emerg}\nComo conheceu: ${p.como}\nMedicação: ${p.med}\nObs: ${p.obs}`);
+}
+async function excluir(id){ if(confirm('Excluir essa ficha?')){ await db.collection("pacientes").doc(id).delete(); await carregarTudo(); } }
+
+async function salvarAgendamento(){
+  const a={pac:document.getElementById('ag-paciente').value, data:document.getElementById('ag-data').value, hora:document.getElementById('ag-hora').value, status:document.getElementById('ag-status').value, criadoEm: Date.now()};
+  if(!a.pac || !a.data){ alert('Preencha paciente e data'); return; }
+  await db.collection("agendamentos").add(a);
+  await carregarTudo();
+  alert('✅ Agendamento salvo!');
+}
+function listarAg(){
+  const div=document.getElementById('listaAg');
+  if(agendamentos.length===0){ div.innerHTML='<p>Nenhum agendamento.</p>'; return; }
+  div.innerHTML=agendamentos.map(a=>`<div class="paciente"><b>${a.pac}</b> - ${a.data} às ${a.hora} <span class="tag">${a.status}</span> <button onclick="excluirAg('${a.id}')" style="float:right;border:none;background:#ff7675;color:#fff;padding:5px 10px;border-radius:8px">Excluir</button></div>`).join('');
+}
+async function excluirAg(id){ await db.collection("agendamentos").doc(id).delete(); await carregarTudo(); }
+listar(); listarAg();
+</script>
+</body>
+</html>
